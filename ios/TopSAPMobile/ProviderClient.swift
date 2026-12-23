@@ -117,14 +117,18 @@ final class ProviderClient {
             completion(NSError(domain: "TopSAP", code: 4, userInfo: [NSLocalizedDescriptionKey: "消息序列化失败"]))
             return
         }
-        session.sendProviderMessage(data) { response in
-            if let response,
-               let object = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
-               let error = object["error"] as? String {
-                completion(NSError(domain: "TopSAP", code: 5, userInfo: [NSLocalizedDescriptionKey: error]))
-                return
+        do {
+            try session.sendProviderMessage(data) { response in
+                if let response,
+                   let object = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
+                   let error = object["error"] as? String {
+                    completion(NSError(domain: "TopSAP", code: 5, userInfo: [NSLocalizedDescriptionKey: error]))
+                    return
+                }
+                completion(nil)
             }
-            completion(nil)
+        } catch {
+            completion(error)
         }
     }
 
@@ -172,17 +176,21 @@ final class ProviderClient {
             completion(nil)
             return
         }
-        session.sendProviderMessage(data) { response in
-            guard let response,
-                  let object = try? JSONSerialization.jsonObject(with: response) as? [String: Any] else {
-                completion(nil)
-                return
+        do {
+            try session.sendProviderMessage(data) { response in
+                guard let response,
+                      let object = try? JSONSerialization.jsonObject(with: response) as? [String: Any] else {
+                    completion(nil)
+                    return
+                }
+                if let event = object["event"] as? String, !event.isEmpty {
+                    completion(event)
+                } else {
+                    completion(nil)
+                }
             }
-            if let event = object["event"] as? String, !event.isEmpty {
-                completion(event)
-            } else {
-                completion(nil)
-            }
+        } catch {
+            completion(nil)
         }
     }
 

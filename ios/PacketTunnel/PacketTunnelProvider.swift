@@ -147,7 +147,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func applyVpnConfig(_ config: [String: Any]) {
-        guard let current = handle else { return }
         let vip = config["vip"] as? String ?? ""
         let mask = config["vip_mask"] as? String ?? "255.255.255.0"
         let dns1 = config["dns1"] as? String ?? ""

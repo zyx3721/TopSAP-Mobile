@@ -203,6 +203,8 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: 编译 Rust iOS 静态库
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "15.0"
         run: cargo build --release --target aarch64-apple-ios -p topsap-ffi
 
       - name: 准备静态库路径

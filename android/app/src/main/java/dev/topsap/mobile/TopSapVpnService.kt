@@ -238,7 +238,13 @@ class TopSapVpnService : VpnService() {
 
         /** 供 Rust 核心在建立隧道套接字前调用 VpnService.protect(fd) */
         @JvmStatic
-        fun protectSocket(fd: Int): Boolean = instance?.protect(fd) ?: false
+        fun protectSocket(fd: Int): Boolean {
+            val service = instance ?: return false
+            if (!service.protect(fd)) {
+                throw IllegalStateException("VpnService.protect 失败")
+            }
+            return true
+        }
 
         fun stop(context: Context) {
             runCatching {

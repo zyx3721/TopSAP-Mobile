@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::ptr;
 use std::sync::Arc;
 
-use jni::objects::{JByteArray, JClass, JObject, JString, JValue};
+use jni::objects::{JByteArray, JClass, JString, JValue};
 use jni::sys::{jbyteArray, jint, jlong, jstring};
 use jni::JNIEnv;
 use topsap_core::tls;
@@ -46,13 +46,14 @@ pub extern "system" fn Java_dev_topsap_mobile_NativeBridge_nativeCreate(
             let Ok(mut guard) = vm.attach_current_thread() else {
                 return false;
             };
-            let result = guard.call_static_method(
-                "dev/topsap/mobile/TopSapVpnService",
-                "protectSocket",
-                "(I)Z",
-                &[JValue::Int(fd)],
-            );
-            matches!(result, Ok(JValue::Bool(1)))
+            guard
+                .call_static_method(
+                    "dev/topsap/mobile/TopSapVpnService",
+                    "protectSocket",
+                    "(I)Z",
+                    &[JValue::Int(fd)],
+                )
+                .is_ok()
         }));
     }
     Box::into_raw(Box::new(handle)) as jlong
@@ -145,7 +146,7 @@ pub extern "system" fn Java_dev_topsap_mobile_NativeBridge_nativeAttachVpnFailed
 
 #[no_mangle]
 pub extern "system" fn Java_dev_topsap_mobile_NativeBridge_nativeVpnUplink(
-    mut env: JNIEnv,
+    env: JNIEnv,
     _class: JClass,
     handle: jlong,
     data: JByteArray,
@@ -181,6 +182,3 @@ pub extern "system" fn Java_dev_topsap_mobile_NativeBridge_nativeVpnDownlinkWait
         None => ptr::null_mut(),
     }
 }
-
-#[allow(dead_code)]
-fn _assert_object_send(_: JObject) {}

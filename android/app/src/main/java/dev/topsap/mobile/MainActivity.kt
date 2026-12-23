@@ -41,8 +41,8 @@ class MainActivity : Activity() {
             builtInZoomControls = false
             displayZoomControls = false
             mediaPlaybackRequiresUserGesture = true
-            setBackgroundColor(android.graphics.Color.parseColor("#0b0f14"))
         }
+        webView.setBackgroundColor(android.graphics.Color.parseColor("#0b0f14"))
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

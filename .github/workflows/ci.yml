@@ -1,0 +1,315 @@
+name: CI/CD
+
+on:
+  push:
+    tags: ["v*"]
+  # 手动触发：仅构建并上传工作流产物，不创建 Release
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 核心与界面检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: 缓存 Rust 构建产物
+        uses: Swatinem/rust-cache@v2
+
+      - name: 校验版本一致性
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          PKG_VERSION=$(node -p "require('./ui/package.json').version")
+          CARGO_VERSION=$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+          ANDROID_VERSION=$(grep -oE 'versionName = "[^"]+"' android/app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)"/\1/')
+          IOS_VERSION=$(grep -A1 CFBundleShortVersionString ios/TopSAPMobile/Info.plist | grep -oE '<string>[^<]+' | head -1 | sed 's/<string>//')
+          HARMONY_VERSION=$(node -e "const fs=require('fs');const s=fs.readFileSync('harmony/AppScope/app.json5','utf8');console.log(s.match(/\"versionName\": \"([^\"]+)\"/)[1])")
+          echo "标签: v${VERSION} / package.json: ${PKG_VERSION} / Cargo: ${CARGO_VERSION} / Android: ${ANDROID_VERSION} / iOS: ${IOS_VERSION} / Harmony: ${HARMONY_VERSION}"
+          for item in "${PKG_VERSION}" "${CARGO_VERSION}" "${ANDROID_VERSION}" "${IOS_VERSION}" "${HARMONY_VERSION}"; do
+            if [ "${item}" != "${VERSION}" ]; then
+              echo "版本号不一致，请先同步 Cargo.toml、ui/package.json、Android、iOS、HarmonyOS 版本号"
+              exit 1
+            fi
+          done
+          if [ ! -f "verchanglog/v${VERSION}.md" ]; then
+            echo "缺少版本日志 verchanglog/v${VERSION}.md"
+            exit 1
+          fi
+
+      - name: Rust 格式检查
+        run: cargo fmt --all --check
+
+      - name: Rust Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings -A deprecated
+
+      - name: Rust 单元测试
+        run: cargo test --workspace
+
+      - name: 安装前端依赖
+        working-directory: ui
+        run: npm ci
+
+      - name: 前端类型检查
+        working-directory: ui
+        run: npm run type-check
+
+      - name: 前端单元测试
+        working-directory: ui
+        run: npm test
+
+      - name: 文案词条检查
+        run: python3 scripts/check_i18n.py
+
+      - name: 构建共享界面
+        working-directory: ui
+        run: npm run build
+
+      - name: 上传界面产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-dist
+          path: ui/dist
+          if-no-files-found: error
+
+  android:
+    name: Android APK 构建
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+
+      - name: 下载界面产物
+        uses: actions/download-artifact@v4
+        with:
+          name: ui-dist
+          path: ui/dist
+
+      - name: 同步界面到 Android 资源
+        run: |
+          mkdir -p android/app/src/main/assets/ui
+          cp -R ui/dist/. android/app/src/main/assets/ui/
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 安装 Android NDK
+        run: |
+          sdkmanager "ndk;27.0.12077973" >/dev/null
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: 缓存 Rust 构建产物
+        uses: Swatinem/rust-cache@v2
+
+      - name: 安装 cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: 编译 Rust Android 动态库
+        run: cargo ndk -t arm64-v8a -t armeabi-v7a -o android/app/src/main/jniLibs build --release -p topsap-ffi
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: 构建 Android APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: 整理 Android 产物
+        shell: bash
+        run: |
+          VERSION=$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-assets/topsap-mobile_${VERSION}_android-debug.apk"
+          cd release-assets
+          sha256sum * > SHA256SUMS_android.txt
+
+      - name: 上传 Android 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: topsap-mobile-android
+          path: release-assets/*
+          if-no-files-found: error
+
+  ios:
+    name: iOS 未签名包构建
+    needs: check
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+
+      - name: 下载界面产物
+        uses: actions/download-artifact@v4
+        with:
+          name: ui-dist
+          path: ui/dist
+
+      - name: 同步界面到 iOS 资源
+        run: |
+          mkdir -p ios/TopSAPMobile/Resources/ui
+          cp -R ui/dist/. ios/TopSAPMobile/Resources/ui/
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: 缓存 Rust 构建产物
+        uses: Swatinem/rust-cache@v2
+
+      - name: 编译 Rust iOS 静态库
+        run: cargo build --release --target aarch64-apple-ios -p topsap-ffi
+
+      - name: 准备静态库路径
+        run: |
+          mkdir -p target/ios/Release
+          cp target/aarch64-apple-ios/release/libtopsap_mobile.a target/ios/Release/libtopsap_mobile.a
+
+      - name: 生成 Xcode 工程
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          cd ios
+          xcodegen generate
+
+      - name: 构建 iOS 应用（未签名）
+        run: |
+          cd ios
+          xcodebuild -project TopSAPMobile.xcodeproj -scheme TopSAPMobile \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: 整理 iOS 产物
+        shell: bash
+        run: |
+          VERSION=$(grep -m1 '^version = ' Cargo.toml | sed -E 's/version = "([^"]+)"/\1/')
+          APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -type d -name '*.app' | head -1)
+          if [ -z "${APP_PATH}" ]; then
+            echo "未找到 .app 产物"
+            exit 1
+          fi
+          mkdir -p release-assets
+          ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "release-assets/topsap-mobile_${VERSION}_ios-unsigned.zip"
+          cd release-assets
+          shasum -a 256 * > SHA256SUMS_ios.txt
+
+      - name: 上传 iOS 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: topsap-mobile-ios
+          path: release-assets/*
+          if-no-files-found: error
+
+  release:
+    name: 创建 GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: 下载全部构建产物
+        uses: actions/download-artifact@v4
+        with:
+          pattern: topsap-mobile-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: 生成发布说明
+        id: meta
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/v}"
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [[ -n "${PREV_TAG}" ]]; then
+            COMMITS=$(git log --pretty=format:"- %s (%h)" "${PREV_TAG}..HEAD^")
+          else
+            COMMITS=$(git log --pretty=format:"- %s (%h)" HEAD^)
+          fi
+          if [ -z "${COMMITS}" ]; then
+            COMMITS="- 初始版本"
+          fi
+          if [[ "${VERSION}" =~ (alpha|beta|rc|pre) ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          {
+            echo "## 🎉 TopSAP Mobile v${VERSION} 发布"
+            echo ""
+            echo "### 📋 构建信息"
+            echo "- **版本**: v${VERSION}"
+            echo "- **Commit**: ${GITHUB_SHA:0:7}"
+            echo "- **构建时间**: $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+            echo ""
+            echo "### 📝 更新内容"
+            echo "${COMMITS}"
+            echo ""
+            echo "### 📄 版本日志"
+            cat "verchanglog/v${VERSION}.md" 2>/dev/null || true
+            echo ""
+            echo "### 📦 构建产物"
+            echo "- Android APK：\`topsap-mobile_${VERSION}_android-debug.apk\`（debug 签名，包含 arm64-v8a 与 armeabi-v7a）"
+            echo "- iOS 应用包：\`topsap-mobile_${VERSION}_ios-unsigned.zip\`（未签名，需要自行配置签名后安装）"
+            echo "- 校验和：\`SHA256SUMS_android.txt\`、\`SHA256SUMS_ios.txt\`"
+            echo "- HarmonyOS NEXT：需要 DevEco Studio 与华为签名/权限资质，暂不在此 CI 中构建"
+            echo ""
+            echo "### ⚠️ 说明"
+            echo "- 移动端原生壳首版通过 CI 编译，尚未完成真机验证。"
+            echo "- TLS 按网关协议要求不校验证书链、不发送 SNI，请仅在可信网络中使用。"
+            echo "- 详细架构与真机验证清单见仓库 README 与 docs/。"
+          } > release_notes.md
+
+      - name: 创建 GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          body_path: release_notes.md
+          draft: false
+          prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
+          generate_release_notes: false
+          files: release-assets/**

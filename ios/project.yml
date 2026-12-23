@@ -1,0 +1,63 @@
+name: TopSAPMobile
+options:
+  bundleIdPrefix: dev.topsap
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+
+targets:
+  TopSAPMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: TopSAPMobile
+        excludes:
+          - Info.plist
+          - TopSAPMobile.entitlements
+          - Resources
+      - path: Shared
+      - path: TopSAPMobile/Resources/ui
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.topsap.mobile
+        INFOPLIST_FILE: TopSAPMobile/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TopSAPMobile/TopSAPMobile.entitlements
+        PRODUCT_NAME: TopSAPMobile
+    dependencies:
+      - target: PacketTunnel
+        embed: true
+      - sdk: NetworkExtension.framework
+      - sdk: Security.framework
+
+  PacketTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PacketTunnel
+        excludes:
+          - Info.plist
+          - PacketTunnel.entitlements
+      - path: Shared
+        excludes:
+          - KeychainStore.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.topsap.mobile.PacketTunnel
+        INFOPLIST_FILE: PacketTunnel/Info.plist
+        CODE_SIGN_ENTITLEMENTS: PacketTunnel/PacketTunnel.entitlements
+        PRODUCT_NAME: PacketTunnel
+        SWIFT_OBJC_BRIDGING_HEADER: Shared/TopSAPCore.h
+        LIBRARY_SEARCH_PATHS: "$(PROJECT_DIR)/../target/ios/$(CONFIGURATION)"
+        OTHER_LDFLAGS: "-ltopsap_mobile -framework NetworkExtension"
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - sdk: NetworkExtension.framework

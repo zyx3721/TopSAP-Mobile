@@ -1,0 +1,6 @@
+{
+  "name": "libtopsap.so",
+  "types": "./index.d.ts",
+  "version": "1.0.0",
+  "description": "TopSAP Mobile NAPI 模块类型"
+}

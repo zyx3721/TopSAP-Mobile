@@ -1,0 +1,8 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "topsap-mobile-harmony",
+  "version": "0.1.0",
+  "description": "TopSAP Mobile HarmonyOS 原生壳",
+  "dependencies": {},
+  "devDependencies": {}
+}

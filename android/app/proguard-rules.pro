@@ -1,0 +1,2 @@
+-keep class dev.topsap.mobile.NativeBridge { *; }
+-keep class dev.topsap.mobile.WebBridge { *; }

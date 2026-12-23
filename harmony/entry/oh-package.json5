@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "0.1.0",
+  "description": "TopSAP Mobile HarmonyOS 入口模块",
+  "main": "",
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "libtopsap.so": "file:./src/main/cpp/types/libtopsap"
+  }
+}

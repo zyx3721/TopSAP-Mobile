@@ -1,0 +1,26 @@
+[package]
+name = "topsap-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "TopSAP Mobile 共享核心：协议、认证、TLS 隧道、会话引擎与领域逻辑"
+
+[dependencies]
+topsap-platform = { path = "../topsap-platform" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tokio-rustls = { workspace = true }
+rustls = { workspace = true }
+rustls-pki-types = { workspace = true }
+socket2 = { workspace = true }
+base64 = { workspace = true }
+rand = { workspace = true }
+percent-encoding = { workspace = true }
+chrono = { workspace = true }
+log = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }

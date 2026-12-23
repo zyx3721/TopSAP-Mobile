@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "TopSAP Mobile 入口模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "TopSAP Mobile 主界面"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "TopSAP"
+    },
+    {
+      "name": "vpn_extension_desc",
+      "value": "TopSAP VPN 扩展"
+    }
+  ]
+}

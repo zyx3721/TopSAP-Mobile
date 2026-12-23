@@ -1,0 +1,32 @@
+# 前端构建与依赖
+ui/node_modules/
+ui/dist/
+*.local
+
+# Rust
+target/
+
+# 原生工程构建产物
+android/.gradle/
+android/app/build/
+android/local.properties
+android/app/src/main/jniLibs/
+android/app/src/main/assets/ui/
+ios/build/
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/TopSAPMobile/Resources/ui/
+ios/Pods/
+harmony/.hvigor/
+harmony/oh_modules/
+harmony/entry/build/
+harmony/entry/oh_modules/
+harmony/entry/src/main/resources/rawfile/ui/
+harmony/entry/src/main/cpp/types/libtopsap/oh_modules/
+
+# 编辑器与系统
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log

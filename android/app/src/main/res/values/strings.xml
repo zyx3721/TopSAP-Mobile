@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TopSAP</string>
+    <string name="vpn_notification_title">TopSAP VPN</string>
+    <string name="vpn_notification_text">VPN 连接已建立</string>
+    <string name="disconnect">断开</string>
+</resources>

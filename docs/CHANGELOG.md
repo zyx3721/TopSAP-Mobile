@@ -1,5 +1,16 @@
 # 变更记录
 
+## v1.0.0
+
+发布日期：2026-12-23
+
+### 首版发布
+
+- 完成移动端项目重构：共享 Rust 核心、共享 React 移动界面、Android / iOS / HarmonyOS 原生壳源码与工程配置
+- 新增 GitHub Actions CI/CD：核心与界面检查、Android APK 与 iOS 未签名包构建、标签自动创建 Release
+- 新增依赖清理脚本与平台构建/同步/验证脚本
+- 完成本地与 CI 编译验证；真机与 HarmonyOS VPN 扩展待后续验证，详见 `verchanglog/v1.0.0.md`
+
 ## v0.1.0
 
 ### 重构与迁移

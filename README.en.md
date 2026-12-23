@@ -174,6 +174,12 @@ Key points:
 - Credential storage uses Asset Store Kit; enum names should be checked against the target SDK.
 - HarmonyOS 4 and earlier are Android-compatible and can reuse the Android approach.
 
+## CI and Cleanup Scripts
+
+- `.github/workflows/ci.yml`: pushing a `v*` tag runs core/UI checks, builds the Android APK and unsigned iOS bundle, and creates a GitHub Release; `workflow_dispatch` only builds and uploads artifacts.
+- `scripts/clean-deps.ps1` / `scripts/clean-deps.bat`: removes local dependency and generated directories (`target`, `ui/node_modules`, `ui/dist`, Gradle/Hvigor/Xcode build outputs and UI copies synced to native shells). Prompts for confirmation by default; pass `-Yes` to skip.
+- `scripts/sync-ui.ps1`: copies `ui/dist` into the Android / iOS / HarmonyOS resource directories.
+
 ## Security
 
 - **TLS skips certificate validation and does not send SNI** for gateway compatibility; the TLS layer has no server authentication. Use only on trusted networks; the UI and About page keep the warning.
@@ -188,6 +194,12 @@ Key points:
 2. iOS extension memory is tight; Tokio + rustls need device soak tests. The extension currently hosts both control and data planes; a host-control + tunnel-only split is a future improvement.
 3. HarmonyOS NEXT VPN extension APIs and credentials have not been verified on a device; only the project scaffold and NAPI bridge are provided.
 4. Native shells were not compiled or run on this Windows host; use the platform build scripts on the corresponding platform and fix any SDK/signing differences.
+
+## Version History
+
+| Version | Release date | Changelog |
+| --- | --- | --- |
+| v1.0.0 | 2026-12-23 | [verchanglog/v1.0.0.md](verchanglog/v1.0.0.md) |
 
 ## Documentation
 

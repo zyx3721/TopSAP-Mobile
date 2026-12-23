@@ -174,6 +174,12 @@ bash scripts/build-harmony.sh
 - 凭据存储使用 Asset Store Kit，目标 SDK 枚举名需在 DevEco 中确认。
 - HarmonyOS 4 及更早兼容 Android，可直接评估 Android 方案。
 
+## CI 与清理脚本
+
+- `.github/workflows/ci.yml`：推送 `v*` 标签触发核心与界面检查、Android APK 与 iOS 未签名包构建，并自动创建 GitHub Release；`workflow_dispatch` 仅构建上传产物。
+- `scripts/clean-deps.ps1` / `scripts/clean-deps.bat`：清理本地依赖与生成目录（`target`、`ui/node_modules`、`ui/dist`、Gradle/Hvigor/Xcode 构建目录与原生壳同步的 UI 副本等），默认交互确认，传 `-Yes` 可跳过确认。
+- `scripts/sync-ui.ps1`：将 `ui/dist` 同步到 Android / iOS / HarmonyOS 资源目录。
+
 ## 安全说明
 
 - **TLS 不校验证书链、不发送 SNI**：这是与官方客户端一致的协议约束，TLS 层没有身份认证能力，仅应在可信网络中使用；界面与关于页已保留提示。
@@ -188,6 +194,12 @@ bash scripts/build-harmony.sh
 2. iOS 扩展进程内存受限，Tokio + rustls 长时间运行需要真机压测；当前扩展同时承担控制面与数据面，后续可拆分为宿主控制面 + 扩展纯数据面。
 3. HarmonyOS NEXT 的 VPN 扩展 API 与权限资质尚未真机验证，当前仅提供工程骨架与 NAPI 桥接。
 4. 原生壳源码未在本次 Windows 环境中编译和真机运行，平台构建脚本需在对应平台执行并修正 SDK/签名差异。
+
+## 版本历史
+
+| 版本 | 发布日期 | 更新日志 |
+| --- | --- | --- |
+| v1.0.0 | 2026-12-23 | [verchanglog/v1.0.0.md](verchanglog/v1.0.0.md) |
 
 ## 文档
 

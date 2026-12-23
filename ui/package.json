@@ -1,7 +1,7 @@
 {
   "name": "topsap-mobile-ui",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "TopSAP Mobile 共享移动端界面（React 19 + Tailwind CSS 4）",
   "scripts": {

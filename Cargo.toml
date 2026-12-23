@@ -3,7 +3,7 @@ members = ["crates/topsap-core", "crates/topsap-platform", "crates/topsap-ffi"]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 license = "MIT"
 rust-version = "1.88"
